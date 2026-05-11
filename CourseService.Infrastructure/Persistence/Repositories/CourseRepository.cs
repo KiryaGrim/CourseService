@@ -1,0 +1,65 @@
+﻿using CourseService.Application.Interfaces;
+using CourseService.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace CourseService.Infrastructure.Persistence.Repositories
+{
+    public class CourseRepository : ICourseRepository
+    {
+        private readonly CourseDbContext _context;
+
+        public CourseRepository(CourseDbContext context)
+        {
+            _context = context;
+        }
+
+        public async Task<Course?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
+        {
+            return await _context.Courses.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        }
+
+        public async Task AddAsync(Course course, CancellationToken cancellationToken)
+        {
+            await _context.Courses.AddAsync(course, cancellationToken);
+        }
+
+        public async Task UpdateAsync(Course course, CancellationToken cancellationToken)
+        {
+            _context.Courses.Update(course);
+            await Task.CompletedTask;
+        }
+
+        public async Task DeleteAsync(Course course, CancellationToken cancellationToken)
+        {
+            _context.Courses.Remove(course);
+            await Task.CompletedTask;
+        }
+
+        public async Task SaveChangesAsync(CancellationToken cancellationToken)
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+
+        public async Task<List<Course>> GetCoursesByUserIdAsync(Guid userId, CancellationToken cancellationToken)
+        {
+            return await _context.Courses
+                .AsNoTracking()
+                .Where(c => c.UserCourses.Any(uc => uc.UserId == userId))
+                .ToListAsync(cancellationToken);
+        }
+
+        public async Task<List<Course>> GetOtherCoursesAsync(Guid userId, CancellationToken ct)
+        {
+            return await _context.Courses
+                .AsNoTracking()
+                .Where(c => c.UserCourses.Any(uc => uc.UserId != userId))
+                .ToListAsync(ct);
+        }
+    }
+}

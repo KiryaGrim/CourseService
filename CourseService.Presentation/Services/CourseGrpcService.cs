@@ -1,0 +1,147 @@
+﻿using CourseService.Application.Features.CreateCourse;
+using CourseService.Application.Features.DeleteCourse;
+using CourseService.Application.Features.GetMyCourses;
+using CourseService.Application.Features.UpdateCourse;
+using CourseService.Domain.Entities;
+using CourseService.Presentation.Protos;
+using Google.Protobuf.WellKnownTypes;
+using Grpc.Core;
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
+using Course = CourseService.Presentation.Protos.Course;
+using CourseStatus = CourseService.Presentation.Protos.CourseStatus;
+
+namespace CourseService.Presentation.Services;
+
+public class CourseGrpcService : Course.CourseBase
+{
+    private readonly IMediator _mediator;
+
+    public CourseGrpcService(IMediator mediator)
+    {
+        _mediator = mediator;
+    }
+
+    [Authorize(Roles = "Admin")]
+    public override async Task<CourseResponse> CreateCourse(CreateCourseRequest request, ServerCallContext context)
+    {
+        var skillsForCommand = request.Skills.Select(s => new SkillCreateDto(s.Title, s.Description, s.DisplayOrder)).ToList();
+
+        var command = new CreateCourseCommand(
+            request.Title,
+            request.Description,
+            request.StartDate.ToDateTime(),
+            request.EndDate.ToDateTime(),
+            request.FinalStageTitle,
+            request.FinalStageDescription,
+            skillsForCommand
+        );
+
+        var courseId = await _mediator.Send(command, context.CancellationToken);
+
+        var response = new CourseResponse
+        {
+            Course = new CourseItem
+            {
+                Id = courseId.ToString(),
+                Title = request.Title,
+                Description = request.Description,
+                GlobalStatus = CourseStatus.NotStarted,
+                StartDate = request.StartDate,
+                EndDate = request.EndDate,
+                FinalStageTitle = request.FinalStageTitle,
+                FinalStageDescription = request.FinalStageDescription
+            }
+        };
+
+        response.Course.Skills.AddRange(request.Skills.Select(s => new CourseSkillItem
+        {
+            Title = s.Title,
+            Description = s.Description,
+            DisplayOrder = s.DisplayOrder
+        }));
+
+        return response;
+    }
+
+    [Authorize(Roles = "Admin")]
+    public override async Task<CourseResponse> UpdateCourse(UpdateCourseRequest request, ServerCallContext context)
+    {
+        var skillsForCommand = request.Skills.Select(s => new SkillUpdateDto(
+            s.Id,
+            s.Title,
+            s.Description,
+            s.DisplayOrder)).ToList();
+
+        var command = new UpdateCourseCommand(
+            Guid.Parse(request.Id),
+            request.Title,
+            request.Description,
+            (int)request.GlobalStatus,
+            request.StartDate.ToDateTime(),
+            request.EndDate.ToDateTime(),
+            request.FinalStageTitle,
+            request.FinalStageDescription,
+            skillsForCommand
+        );
+
+        await _mediator.Send(command, context.CancellationToken);
+
+        var response = new CourseResponse
+        {
+            Course = new CourseItem
+            {
+                Id = request.Id,
+                Title = request.Title,
+                Description = request.Description,
+                GlobalStatus = request.GlobalStatus,
+                StartDate = request.StartDate,
+                EndDate = request.EndDate,
+                ImageUrl = request.ImageUrl,
+                FinalStageTitle = request.FinalStageTitle,
+                FinalStageDescription = request.FinalStageDescription
+            }
+        };
+
+        response.Course.Skills.AddRange(request.Skills);
+
+        return response;
+    }
+
+    [Authorize(Roles = "Admin")]
+    public override async Task<Empty> DeleteCourse(DeleteCourseRequest request, ServerCallContext context)
+    {
+        var command = new DeleteCourseCommand(Guid.Parse(request.Id));
+
+        await _mediator.Send(command, context.CancellationToken);
+
+        return new Empty();
+    }
+
+    [Authorize]
+    public override async Task<GetMyCoursesResponse> GetMyCourses(GetMyCoursesRequest request, ServerCallContext context)
+    {
+        var userIdClaim = context.GetHttpContext().User.FindFirst(ClaimTypes.NameIdentifier);
+        if (userIdClaim == null)
+        {
+            throw new RpcException(new Status(StatusCode.Unauthenticated, "UserId не найден в токене"));
+        }
+
+        var userId = Guid.Parse(userIdClaim.Value);
+
+        var courses = await _mediator.Send(new GetMyCoursesCommand(userId), context.CancellationToken);
+
+        var response = new GetMyCoursesResponse();
+        response.Courses.AddRange(courses.Select(c => new CourseItem
+        {
+            Id = c.Id.ToString(),
+            Title = c.Title,
+            GlobalStatus = (CourseStatus)c.Status,
+            StartDate = Timestamp.FromDateTime(DateTime.SpecifyKind(c.StartDate, DateTimeKind.Utc)),
+            EndDate = Timestamp.FromDateTime(DateTime.SpecifyKind(c.EndDate, DateTimeKind.Utc))
+        }));
+
+        return response;
+    }
+}

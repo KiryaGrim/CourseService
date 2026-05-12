@@ -41,11 +41,17 @@ service Course {
     };
   }
 
-  /*rpc GetCourses (GetCoursesRequest) returns (GetCoursesResponse) {
+  rpc GetCourse (GetCourseRequest) returns (CourseResponse) {
     option (google.api.http) = {
-      get: "/api/courses"
+      get: "/api/courses/{id}"
     };
-  }*/
+  }
+
+  rpc GetAllCourses (GetAllCoursesRequest) returns (GetAllCoursesResponse) {
+    option (google.api.http) = {
+      get: "/api/courses/all"
+    };
+  }
 }
 
 enum CourseStatus {
@@ -53,6 +59,10 @@ enum CourseStatus {
   COURSE_STATUS_NOT_STARTED = 1; 
   COURSE_STATUS_IN_PROGRESS = 2; 
   COURSE_STATUS_COMPLETED = 3;   
+}
+
+message GetCourseRequest {
+  string id = 1;
 }
 
 message CourseItem {
@@ -124,3 +134,9 @@ message GetOtherCoursesResponse {
 message GetMyCoursesRequest {}
 
 message GetOtherCoursesRequest {}
+
+message GetAllCoursesRequest {}
+
+message GetAllCoursesResponse {
+    repeated CourseItem courses = 1;
+}

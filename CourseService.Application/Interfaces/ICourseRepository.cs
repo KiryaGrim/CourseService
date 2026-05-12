@@ -14,7 +14,7 @@ namespace CourseService.Application.Interfaces
         Task UpdateAsync(Course course, CancellationToken cancellationToken);
         Task DeleteAsync(Course course, CancellationToken cancellationToken);
         Task SaveChangesAsync(CancellationToken cancellationToken);
-        Task<List<Course>> GetCoursesByUserIdAsync (Guid userId, CancellationToken cancellationToken);
-        Task<List<Course>> GetOtherCoursesAsync(Guid userId, CancellationToken ct);
+        Task<List<Course>> GetMyCoursesByUserIdAsync(Guid userId, CancellationToken cancellationToken);
+        Task<List<Course>> GetOtherCoursesByUserIdAsync(Guid userId, CancellationToken ct);
     }
 }

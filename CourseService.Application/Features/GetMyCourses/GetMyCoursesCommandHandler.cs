@@ -17,7 +17,7 @@ namespace CourseService.Application.Features.GetMyCourses
     {
         public async Task<List<CourseDto>> Handle(GetMyCoursesCommand request, CancellationToken ct)
         {
-            var courses = await courseRepository.GetOtherCoursesAsync(request.UserId, ct);
+            var courses = await courseRepository.GetMyCoursesByUserIdAsync(request.UserId, ct);
 
             return courses.Select(c => new CourseDto(
                 c.Id,

@@ -13,55 +13,53 @@ namespace CourseService.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<Course> builder)
         {
-            builder.ToTable("Courses");
+            builder.ToTable("courses");
 
             builder.HasKey(c => c.Id);
-            builder.Property(c => c.Id)
-                .HasColumnName("Id");
+            builder.Property(c => c.Id).HasColumnName("id");
 
             builder.Property(c => c.Title)
-                .HasColumnName("Title")
+                .HasColumnName("title")
                 .IsRequired()
                 .HasMaxLength(255);
 
             builder.Property(c => c.Description)
-                .HasColumnName("Description");
+                .HasColumnName("description");
 
             builder.Property(c => c.StartDate)
-                .HasColumnName("StartDate")
+                .HasColumnName("start_date")
                 .HasColumnType("date")
                 .IsRequired();
 
             builder.Property(c => c.EndDate)
-                .HasColumnName("EndDate")
+                .HasColumnName("end_date")
                 .HasColumnType("date")
                 .IsRequired();
 
             builder.Property(c => c.ImageUrl)
-                .HasColumnName("ImageUrl")
+                .HasColumnName("image_url")
                 .HasMaxLength(500);
 
             builder.Property(c => c.FinalStageTitle)
-                .HasColumnName("FinalStageTitle")
+                .HasColumnName("final_stage_title")
                 .HasMaxLength(255);
 
             builder.Property(c => c.FinalStageDescription)
-                .HasColumnName("FinalStageDescription");
+                .HasColumnName("final_stage_description");
 
             builder.Property(c => c.CourseStatusId)
-                .HasColumnName("CourseStatusId")
+                .HasColumnName("course_status_id")
                 .IsRequired();
 
             builder.Property(c => c.CreatedAt)
-                .HasColumnName("CreatedAt")
+                .HasColumnName("created_at")
                 .HasColumnType("timestamp with time zone")
                 .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
             builder.HasOne<CourseStatus>()
                 .WithMany()
                 .HasForeignKey(c => c.CourseStatusId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_Courses_CourseStatuses");
+                .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasMany(c => c.Skills)
                 .WithOne()

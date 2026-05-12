@@ -13,9 +13,12 @@ namespace CourseService.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<UserCourses> builder)
         {
-            builder.ToTable("UserCourses");
+            builder.ToTable("user_courses");
 
             builder.HasKey(uc => new { uc.UserId, uc.CourseId });
+
+            builder.Property(uc => uc.UserId).HasColumnName("user_id");
+            builder.Property(uc => uc.CourseId).HasColumnName("course_id");
 
             builder.HasOne(uc => uc.Course)
                 .WithMany(c => c.UserCourses)
@@ -23,6 +26,7 @@ namespace CourseService.Infrastructure.Persistence.Configurations
                 .OnDelete(DeleteBehavior.Cascade);
 
             builder.Property(uc => uc.EnrolledAt)
+                .HasColumnName("enrolled_at")
                 .IsRequired()
                 .HasDefaultValueSql("CURRENT_TIMESTAMP");
         }

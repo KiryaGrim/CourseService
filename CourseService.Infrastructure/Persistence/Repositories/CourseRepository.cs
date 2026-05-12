@@ -46,7 +46,7 @@ namespace CourseService.Infrastructure.Persistence.Repositories
             await _context.SaveChangesAsync(cancellationToken);
         }
 
-        public async Task<List<Course>> GetCoursesByUserIdAsync(Guid userId, CancellationToken cancellationToken)
+        public async Task<List<Course>> GetMyCoursesByUserIdAsync(Guid userId, CancellationToken cancellationToken)
         {
             return await _context.Courses
                 .AsNoTracking()
@@ -54,11 +54,18 @@ namespace CourseService.Infrastructure.Persistence.Repositories
                 .ToListAsync(cancellationToken);
         }
 
-        public async Task<List<Course>> GetOtherCoursesAsync(Guid userId, CancellationToken ct)
+        public async Task<List<Course>> GetOtherCoursesByUserIdAsync(Guid userId, CancellationToken ct)
         {
             return await _context.Courses
                 .AsNoTracking()
                 .Where(c => c.UserCourses.Any(uc => uc.UserId != userId))
+                .ToListAsync(ct);
+        }
+
+        public async Task<List<Course>> GetAllCoursesAsync(CancellationToken ct)
+        {
+            return await _context.Courses
+                .AsNoTracking()
                 .ToListAsync(ct);
         }
     }

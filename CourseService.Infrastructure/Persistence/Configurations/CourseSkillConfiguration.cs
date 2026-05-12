@@ -13,23 +13,26 @@ namespace CourseService.Infrastructure.Persistence.Configurations
     {
         public void Configure(EntityTypeBuilder<CourseSkill> builder)
         {
-            builder.ToTable("CourseSkills");
+            builder.ToTable("course_skills");
 
             builder.HasKey(s => s.Id);
+            builder.Property(s => s.Id).HasColumnName("id");
 
             builder.Property(s => s.Title)
+                .HasColumnName("title")
                 .IsRequired()
                 .HasMaxLength(255);
 
             builder.Property(s => s.Description)
+                .HasColumnName("description")
                 .IsRequired();
 
             builder.Property(s => s.DisplayOrder)
-                .HasColumnName("DisplayOrder")
+                .HasColumnName("display_order")
                 .HasDefaultValue(0);
 
             builder.Property(s => s.CourseId)
-                .HasColumnName("CourseId")
+                .HasColumnName("course_id")
                 .IsRequired();
         }
     }

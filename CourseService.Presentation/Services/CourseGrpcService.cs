@@ -1,6 +1,9 @@
 ﻿using CourseService.Application.Features.CreateCourse;
 using CourseService.Application.Features.DeleteCourse;
+using CourseService.Application.Features.GetCourse;
+using CourseService.Application.Features.GetCourses;
 using CourseService.Application.Features.GetMyCourses;
+using CourseService.Application.Features.GetOtherCourses;
 using CourseService.Application.Features.UpdateCourse;
 using CourseService.Domain.Entities;
 using CourseService.Presentation.Protos;
@@ -133,6 +136,84 @@ public class CourseGrpcService : Course.CourseBase
         var courses = await _mediator.Send(new GetMyCoursesCommand(userId), context.CancellationToken);
 
         var response = new GetMyCoursesResponse();
+        response.Courses.AddRange(courses.Select(c => new CourseItem
+        {
+            Id = c.Id.ToString(),
+            Title = c.Title,
+            GlobalStatus = (CourseStatus)c.Status,
+            StartDate = Timestamp.FromDateTime(DateTime.SpecifyKind(c.StartDate, DateTimeKind.Utc)),
+            EndDate = Timestamp.FromDateTime(DateTime.SpecifyKind(c.EndDate, DateTimeKind.Utc))
+        }));
+
+        return response;
+    }
+
+    [Authorize]
+    public override async Task<GetOtherCoursesResponse> GetOtherCourses(GetOtherCoursesRequest request, ServerCallContext context)
+    {
+        var userIdClaim = context.GetHttpContext().User.FindFirst(ClaimTypes.NameIdentifier);
+        if (userIdClaim == null)
+        {
+            throw new RpcException(new Status(StatusCode.Unauthenticated, "UserId не найден в токене"));
+        }
+
+        var userId = Guid.Parse(userIdClaim.Value);
+
+        var courses = await _mediator.Send(new GetOtherCoursesCommand(userId), context.CancellationToken);
+
+        var response = new GetOtherCoursesResponse();
+        response.Courses.AddRange(courses.Select(c => new CourseItem
+        {
+            Id = c.Id.ToString(),
+            Title = c.Title,
+            GlobalStatus = (CourseStatus)c.Status,
+            StartDate = Timestamp.FromDateTime(DateTime.SpecifyKind(c.StartDate, DateTimeKind.Utc)),
+            EndDate = Timestamp.FromDateTime(DateTime.SpecifyKind(c.EndDate, DateTimeKind.Utc))
+        }));
+
+        return response;
+    }
+
+    [Authorize]
+    public override async Task<CourseResponse> GetCourse(GetCourseRequest request, ServerCallContext context)
+    {
+        if (!Guid.TryParse(request.Id, out var courseId))
+        {
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "Некорректный формат CourseId"));
+        }
+
+        var course = await _mediator.Send(new GetCourseCommand(courseId), context.CancellationToken);
+
+        if (course == null)
+        {
+            throw new RpcException(new Status(StatusCode.NotFound, $"Курс с ID {courseId} не найден"));
+        }
+
+        var response = new CourseResponse
+        {
+            Course = new CourseItem
+            {
+                Id = courseId.ToString(),
+                Title = course.Title,
+                Description = course.Description,
+                GlobalStatus = CourseStatus.NotStarted,
+                StartDate = Timestamp.FromDateTime(DateTime.SpecifyKind(course.StartDate, DateTimeKind.Utc)),
+                EndDate = Timestamp.FromDateTime(DateTime.SpecifyKind(course.EndDate, DateTimeKind.Utc)),
+                FinalStageTitle = course.FinalStageTitle,
+                FinalStageDescription = course.FinalStageDescription
+            }
+        };
+
+        return response;
+    }
+
+    [Authorize]
+    public override async Task<GetAllCoursesResponse> GetAllCourses(GetAllCoursesRequest request, ServerCallContext context)
+    {
+        var courses = await _mediator.Send(new GetAllCoursesCommand(), context.CancellationToken);
+
+        var response = new GetAllCoursesResponse();
+
         response.Courses.AddRange(courses.Select(c => new CourseItem
         {
             Id = c.Id.ToString(),

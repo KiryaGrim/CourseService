@@ -196,13 +196,26 @@ public class CourseGrpcService : Course.CourseBase
                 Id = courseId.ToString(),
                 Title = course.Title,
                 Description = course.Description,
-                GlobalStatus = CourseStatus.NotStarted,
+                GlobalStatus = (CourseStatus)course.Status,
                 StartDate = Timestamp.FromDateTime(DateTime.SpecifyKind(course.StartDate, DateTimeKind.Utc)),
                 EndDate = Timestamp.FromDateTime(DateTime.SpecifyKind(course.EndDate, DateTimeKind.Utc)),
                 FinalStageTitle = course.FinalStageTitle,
                 FinalStageDescription = course.FinalStageDescription
             }
         };
+
+        if (course.Skills != null && course.Skills.Any())
+        {
+            var skillItems = course.Skills.Select(s => new CourseSkillItem
+            {
+                Id = s.Id.ToString(),
+                Title = s.Title,
+                Description = s.Description,
+                DisplayOrder = s.DisplayOrder
+            });
+
+            response.Course.Skills.AddRange(skillItems);
+        }
 
         return response;
     }

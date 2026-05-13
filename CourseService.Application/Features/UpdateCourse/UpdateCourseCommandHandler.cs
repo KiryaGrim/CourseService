@@ -1,6 +1,9 @@
 ﻿using CourseService.Application.Interfaces;
 using CourseService.Domain.Entities;
+using Grpc.Core;
 using MediatR;
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -27,13 +30,13 @@ namespace CourseService.Application.Features.UpdateCourse
             var course = await _repository.GetByIdAsync(request.Id, cancellationToken);
 
             if (course == null)
-                throw new Exception($"Course with ID {request.Id} not found.");
+                throw new RpcException(new Status(StatusCode.NotFound, $"Курс с ID {request.Id} не найден в БД"));
 
             course.Title = request.Title;
             course.Description = request.Description;
             course.CourseStatusId = request.GlobalStatusId;
-            course.StartDate = request.StartDate.ToUniversalTime();
-            course.EndDate = request.EndDate.ToUniversalTime();
+            course.StartDate = DateTime.SpecifyKind(request.StartDate, DateTimeKind.Utc);
+            course.EndDate = DateTime.SpecifyKind(request.EndDate, DateTimeKind.Utc);
             course.FinalStageTitle = request.FinalStageTitle;
             course.FinalStageDescription = request.FinalStageDescription;
 
@@ -41,18 +44,28 @@ namespace CourseService.Application.Features.UpdateCourse
 
             foreach (var s in request.Skills)
             {
-                course.Skills.Add(new CourseSkill
+                var newSkill = new CourseSkill
                 {
-                    Id = string.IsNullOrEmpty(s.Id) ? Guid.NewGuid() : Guid.Parse(s.Id),
+                    Id = Guid.NewGuid(),
                     CourseId = course.Id,
                     Title = s.Title,
                     Description = s.Description,
                     DisplayOrder = s.DisplayOrder
-                });
+                };
+
+                _repository.MarkAsAdded(newSkill);
+
+                course.Skills.Add(newSkill);
             }
 
-            await _repository.UpdateAsync(course, cancellationToken);
-            await _repository.SaveChangesAsync(cancellationToken);
+            try
+            {
+                await _repository.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException ex)
+            {
+                throw new RpcException(new Status(StatusCode.Aborted, "Конфликт параллельного доступа. Данные не были изменены."));
+            }
 
             return Unit.Value;
         }

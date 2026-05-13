@@ -21,7 +21,9 @@ namespace CourseService.Infrastructure.Persistence.Repositories
 
         public async Task<Course?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
         {
-            return await _context.Courses.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+            return await _context.Courses
+                .Include(c => c.Skills)
+                .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
         }
 
         public async Task AddAsync(Course course, CancellationToken cancellationToken)
@@ -31,7 +33,6 @@ namespace CourseService.Infrastructure.Persistence.Repositories
 
         public async Task UpdateAsync(Course course, CancellationToken cancellationToken)
         {
-            _context.Courses.Update(course);
             await Task.CompletedTask;
         }
 
@@ -67,6 +68,11 @@ namespace CourseService.Infrastructure.Persistence.Repositories
             return await _context.Courses
                 .AsNoTracking()
                 .ToListAsync(ct);
+        }
+
+        public void MarkAsAdded<TEntity>(TEntity entity) where TEntity : class
+        {
+            _context.Entry(entity).State = Microsoft.EntityFrameworkCore.EntityState.Added;
         }
     }
 }

@@ -9,7 +9,8 @@ using System.Threading.Tasks;
 
 namespace CourseService.Application.Features.GetCourse
 {
-    public record CourseDto(Guid Id, string Title, string Description, int Status, DateTime StartDate, DateTime EndDate, string FinalStageTitle, string FinalStageDescription);
+    public record SkillDto(Guid Id, string Title, string Description, int DisplayOrder);
+    public record CourseDto(Guid Id, string Title, string Description, int Status, DateTime StartDate, DateTime EndDate, string FinalStageTitle, string FinalStageDescription, List<SkillDto> Skills);
 
     public record GetCourseCommand(Guid CourseId) : IRequest<CourseDto>;
 
@@ -22,6 +23,13 @@ namespace CourseService.Application.Features.GetCourse
 
             if (course == null) return null;
 
+            var skillsDto = course.Skills.Select(s => new SkillDto(
+                s.Id,
+                s.Title,
+                s.Description,
+                s.DisplayOrder
+            )).ToList();
+
             return new CourseDto(
                 course.Id,
                 course.Title,
@@ -30,7 +38,8 @@ namespace CourseService.Application.Features.GetCourse
                 course.StartDate,
                 course.EndDate,
                 course.FinalStageTitle,
-                course.FinalStageDescription
+                course.FinalStageDescription,
+                skillsDto
             );
         }
     }

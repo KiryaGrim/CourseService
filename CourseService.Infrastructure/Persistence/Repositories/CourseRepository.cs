@@ -59,7 +59,7 @@ namespace CourseService.Infrastructure.Persistence.Repositories
         {
             return await _context.Courses
                 .AsNoTracking()
-                .Where(c => c.UserCourses.Any(uc => uc.UserId != userId))
+                .Where(c => !c.UserCourses.Any(uc => uc.UserId == userId)) 
                 .ToListAsync(ct);
         }
 

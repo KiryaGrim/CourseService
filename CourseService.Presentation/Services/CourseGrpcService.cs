@@ -220,7 +220,7 @@ public class CourseGrpcService : Course.CourseBase
         return response;
     }
 
-    [Authorize]
+    [Authorize(Roles = "Admin")]
     public override async Task<GetAllCoursesResponse> GetAllCourses(GetAllCoursesRequest request, ServerCallContext context)
     {
         var courses = await _mediator.Send(new GetAllCoursesCommand(), context.CancellationToken);

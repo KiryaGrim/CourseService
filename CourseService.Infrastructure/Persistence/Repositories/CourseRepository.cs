@@ -74,5 +74,22 @@ namespace CourseService.Infrastructure.Persistence.Repositories
         {
             _context.Entry(entity).State = Microsoft.EntityFrameworkCore.EntityState.Added;
         }
+
+        public async Task<UserCourses?> GetUserCourseAsync(Guid courseId, Guid userId, CancellationToken cancellationToken)
+        {
+            return await _context.Set<UserCourses>()
+                .FirstOrDefaultAsync(uc => uc.CourseId == courseId && uc.UserId == userId, cancellationToken);
+        }
+
+        public async Task AddUserCourseAsync(UserCourses userCourse, CancellationToken cancellationToken)
+        {
+            await _context.Set<UserCourses>().AddAsync(userCourse, cancellationToken);
+        }
+
+        public Task RemoveUserCourseAsync(UserCourses userCourse, CancellationToken cancellationToken)
+        {
+            _context.Set<UserCourses>().Remove(userCourse);
+            return Task.CompletedTask;
+        }
     }
 }

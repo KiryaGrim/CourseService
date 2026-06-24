@@ -18,5 +18,8 @@ namespace CourseService.Application.Interfaces
         Task<List<Course>> GetOtherCoursesByUserIdAsync(Guid userId, CancellationToken ct);
         Task<List<Course>> GetAllCoursesAsync(CancellationToken ct);
         void MarkAsAdded<TEntity>(TEntity entity) where TEntity : class;
+        Task<UserCourses?> GetUserCourseAsync(Guid courseId, Guid userId, CancellationToken cancellationToken);
+        Task AddUserCourseAsync(UserCourses userCourse, CancellationToken cancellationToken);
+        Task RemoveUserCourseAsync(UserCourses userCourse, CancellationToken cancellationToken);
     }
 }

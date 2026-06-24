@@ -5,6 +5,10 @@ using CourseService.Application.Features.GetCourses;
 using CourseService.Application.Features.GetMyCourses;
 using CourseService.Application.Features.GetOtherCourses;
 using CourseService.Application.Features.UpdateCourse;
+using CourseService.Application.Features.EnrollInCourse;
+using CourseService.Application.Features.CancelEnrollment;
+using CourseService.Application.Features.AddMentor;
+using CourseService.Application.Features.RemoveMentor;
 using CourseService.Domain.Entities;
 using CourseService.Presentation.Protos;
 using Google.Protobuf.WellKnownTypes;
@@ -24,6 +28,84 @@ public class CourseGrpcService : Course.CourseBase
     public CourseGrpcService(IMediator mediator)
     {
         _mediator = mediator;
+    }
+
+    [Authorize]
+    public override async Task<Empty> EnrollInCourse(EnrollInCourseRequest request, ServerCallContext context)
+    {
+        var userIdClaim = context.GetHttpContext().User.FindFirst(ClaimTypes.NameIdentifier);
+        if (userIdClaim == null)
+        {
+            throw new RpcException(new Status(StatusCode.Unauthenticated, "UserId не найден в токене"));
+        }
+
+        var userId = Guid.Parse(userIdClaim.Value);
+
+        if (!Guid.TryParse(request.CourseId, out var courseId))
+        {
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "Некорректный формат CourseId"));
+        }
+
+        await _mediator.Send(new EnrollInCourseCommand(courseId, userId), context.CancellationToken);
+
+        return new Empty();
+    }
+
+    [Authorize]
+    public override async Task<Empty> CancelEnrollment(CancelEnrollmentRequest request, ServerCallContext context)
+    {
+        var userIdClaim = context.GetHttpContext().User.FindFirst(ClaimTypes.NameIdentifier);
+        if (userIdClaim == null)
+        {
+            throw new RpcException(new Status(StatusCode.Unauthenticated, "UserId не найден в токене"));
+        }
+
+        var userId = Guid.Parse(userIdClaim.Value);
+
+        if (!Guid.TryParse(request.CourseId, out var courseId))
+        {
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "Некорректный формат CourseId"));
+        }
+
+        await _mediator.Send(new CancelEnrollmentCommand(courseId, userId), context.CancellationToken);
+
+        return new Empty();
+    }
+
+    [Authorize(Roles = "Admin")]
+    public override async Task<Empty> AddMentor(AddMentorRequest request, ServerCallContext context)
+    {
+        if (!Guid.TryParse(request.CourseId, out var courseId))
+        {
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "Некорректный формат CourseId"));
+        }
+
+        if (!Guid.TryParse(request.UserId, out var mentorId))
+        {
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "Некорректный формат UserId"));
+        }
+
+        await _mediator.Send(new AddMentorCommand(courseId, mentorId), context.CancellationToken);
+
+        return new Empty();
+    }
+
+    [Authorize(Roles = "Admin")]
+    public override async Task<Empty> RemoveMentor(RemoveMentorRequest request, ServerCallContext context)
+    {
+        if (!Guid.TryParse(request.CourseId, out var courseId))
+        {
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "Некорректный формат CourseId"));
+        }
+
+        if (!Guid.TryParse(request.UserId, out var mentorId))
+        {
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "Некорректный формат UserId"));
+        }
+
+        await _mediator.Send(new RemoveMentorCommand(courseId, mentorId), context.CancellationToken);
+
+        return new Empty();
     }
 
     [Authorize(Roles = "Admin")]

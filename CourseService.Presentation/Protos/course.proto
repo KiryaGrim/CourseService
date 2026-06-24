@@ -52,6 +52,49 @@ service Course {
       get: "/api/courses/all"
     };
   }
+
+  rpc EnrollInCourse (EnrollInCourseRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/api/courses/{course_id}/enroll"
+    };
+  }
+
+  rpc CancelEnrollment (CancelEnrollmentRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/api/courses/{course_id}/cancel"
+    };
+  }
+
+  rpc AddMentor (AddMentorRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/api/courses/{course_id}/mentors"
+      body: "*"
+    };
+  }
+
+  rpc RemoveMentor (RemoveMentorRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/api/courses/{course_id}/mentors/{user_id}"
+    };
+  }
+}
+
+message EnrollInCourseRequest {
+  string course_id = 1;
+}
+
+message CancelEnrollmentRequest {
+  string course_id = 1;
+}
+
+message AddMentorRequest {
+  string course_id = 1;
+  string user_id = 2;
+}
+
+message RemoveMentorRequest {
+  string course_id = 1;
+  string user_id = 2;
 }
 
 enum CourseStatus {

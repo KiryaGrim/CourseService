@@ -91,5 +91,13 @@ namespace CourseService.Infrastructure.Persistence.Repositories
             _context.Set<UserCourses>().Remove(userCourse);
             return Task.CompletedTask;
         }
+
+        public async Task<List<Guid>> GetUserIdsByCourseIdAsync(Guid courseId, CancellationToken cancellationToken)
+        {
+            return await _context.Set<UserCourses>()
+                .Where(uc => uc.CourseId == courseId)
+                .Select(uc => uc.UserId)
+                .ToListAsync(cancellationToken);
+        }
     }
 }

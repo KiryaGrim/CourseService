@@ -79,6 +79,20 @@ service Course {
       delete: "/api/courses/{course_id}/mentors/{user_id}"
     };
   }
+
+  rpc GetCourseUsers (GetCourseUsersRequest) returns (GetCourseUsersResponse) {
+    option (google.api.http) = {
+      get: "/api/courses/{course_id}/users"
+    };
+  }
+}
+
+message GetCourseUsersRequest {
+  string course_id = 1;
+}
+
+message GetCourseUsersResponse {
+  repeated string user_ids = 1;
 }
 
 message EnrollInCourseRequest {

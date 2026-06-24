@@ -1,14 +1,15 @@
-﻿using CourseService.Application.Features.CreateCourse;
+﻿using CourseService.Application.Features.AddMentor;
+using CourseService.Application.Features.CancelEnrollment;
+using CourseService.Application.Features.CreateCourse;
 using CourseService.Application.Features.DeleteCourse;
+using CourseService.Application.Features.EnrollInCourse;
 using CourseService.Application.Features.GetCourse;
 using CourseService.Application.Features.GetCourses;
+using CourseService.Application.Features.GetCourseUsers;
 using CourseService.Application.Features.GetMyCourses;
 using CourseService.Application.Features.GetOtherCourses;
-using CourseService.Application.Features.UpdateCourse;
-using CourseService.Application.Features.EnrollInCourse;
-using CourseService.Application.Features.CancelEnrollment;
-using CourseService.Application.Features.AddMentor;
 using CourseService.Application.Features.RemoveMentor;
+using CourseService.Application.Features.UpdateCourse;
 using CourseService.Domain.Entities;
 using CourseService.Presentation.Protos;
 using Google.Protobuf.WellKnownTypes;
@@ -28,6 +29,23 @@ public class CourseGrpcService : Course.CourseBase
     public CourseGrpcService(IMediator mediator)
     {
         _mediator = mediator;
+    }
+
+    [Authorize(Roles = "Admin")]
+    public override async Task<GetCourseUsersResponse> GetCourseUsers(GetCourseUsersRequest request, ServerCallContext context)
+    {
+        if (!Guid.TryParse(request.CourseId, out var courseId))
+        {
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "Некорректный формат ID курса"));
+        }
+
+        var userIds = await _mediator.Send(new GetCourseUsersCommand(courseId), context.CancellationToken);
+
+        var response = new GetCourseUsersResponse();
+
+        response.UserIds.AddRange(userIds.Select(id => id.ToString()));
+
+        return response;
     }
 
     [Authorize]

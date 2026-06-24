@@ -26,7 +26,7 @@ namespace CourseService.Application.Features.EnrollInCourse
 
             if (existingRecord != null)
             {
-                return; // Пользователь уже записан на курс
+                return;
             }
 
             var enrollment = new UserCourses
